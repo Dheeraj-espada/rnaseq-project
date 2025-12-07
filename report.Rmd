@@ -1,0 +1,111 @@
+---
+title: "RNA-seq Analysis: Lung Cancer (A549) vs Normal (NHBE)"
+author: "Dheeraj Babu M"
+date: "`r Sys.Date()`"
+output: 
+  html_document:
+    theme: cosmo
+    toc: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+# Load all necessary libraries here
+library(DESeq2)
+library(ggplot2)
+library(pheatmap)
+library(clusterProfiler)
+library(org.Hs.eg.db)
+library(enrichplot)
+```
+1. Introduction
+This report analyzes RNA-seq data to identify differentially expressed genes between A549 (Lung Adenocarcinoma) and NHBE (Normal Bronchial Epithelial) cells. The goal is to characterize the molecular mechanisms driving the cancer phenotype.
+
+2. Data Import & Processing
+```{r}
+
+# Set working directory
+setwd("//wsl.localhost/Ubuntu-22.04/home/dheeraj/rnaseq-project")
+
+
+# Read Count Matrix
+count_data <- read.table("counts.txt", header=TRUE, row.names=1, skip=1)
+
+# --- THE FIX: Rename columns to match metadata ---
+# First, subset to keep only the count columns (columns 6-9)
+count_matrix <- count_data[, 6:9]
+
+# Rename them to match the metadata exactly
+colnames(count_matrix) <- c("A549_1", "A549_2", "NHBE_1", "NHBE_2")
+
+# Create Metadata
+colData <- data.frame(
+  condition = c("Cancer", "Cancer", "Normal", "Normal"),
+  row.names = c("A549_1", "A549_2", "NHBE_1", "NHBE_2")
+)
+colData$condition <- factor(colData$condition, levels = c("Normal", "Cancer"))
+```
+3. Differential Expression Analysis
+```{r}
+
+# Create DESeq2 Object
+dds <- DESeqDataSetFromMatrix(countData = count_matrix,
+                              colData = colData,
+                              design = ~ condition)
+
+# Filter low counts & Run DESeq
+keep <- rowSums(counts(dds)) >= 10
+dds <- dds[keep,]
+dds <- DESeq(dds)
+
+# Get Results
+res <- results(dds)
+summary(res)
+```
+4. Visualization
+PCA Plot
+```{r}
+
+vsd <- vst(dds, blind = FALSE)
+plotPCA(vsd, intgroup = "condition")
+```
+Volcano Plot
+```{r}
+
+res_df <- as.data.frame(res)
+res_df$significant <- res_df$padj < 0.05 & abs(res_df$log2FoldChange) > 1
+
+ggplot(res_df, aes(x = log2FoldChange, y = -log10(padj), color = significant)) +
+  geom_point(alpha = 0.5) +
+  scale_color_manual(values = c("grey", "red")) +
+  theme_minimal() +
+  labs(title = "Volcano Plot", x = "Log2 Fold Change", y = "-Log10 Adjusted P-value") +
+  geom_vline(xintercept = c(-1, 1), linetype = "dashed") +
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed")
+```
+  
+Heatmap (Top 50 Genes)
+```{r}
+
+top_genes <- head(order(res$padj), 50)
+mat <- assay(vsd)[top_genes, ]
+mat <- mat - rowMeans(mat)
+pheatmap(mat, annotation_col = colData, show_rownames = TRUE, main = "Top 50 Significant Genes")
+```
+5. Pathway Enrichment
+```{r}
+
+# Convert IDs
+sig_genes <- subset(res, padj < 0.05 & abs(log2FoldChange) > 1)
+entrez_ids <- bitr(rownames(sig_genes), fromType="ENSEMBL", toType="ENTREZID", OrgDb=org.Hs.eg.db)
+
+# Run GO Enrichment
+ego <- enrichGO(gene = entrez_ids$ENTREZID, OrgDb = org.Hs.eg.db, ont = "BP", pvalueCutoff = 0.05)
+dotplot(ego, showCategory=20) + ggtitle("GO Enrichment: Biological Process")
+
+# Run KEGG Enrichment
+kk <- enrichKEGG(gene = entrez_ids$ENTREZID, organism = 'hsa', pvalueCutoff = 0.05)
+dotplot(kk, showCategory=20) + ggtitle("KEGG Pathway Enrichment")
+```
+6. Conclusion
+The analysis identified significant differences in gene expression between cancer and normal cells. Enrichment analysis confirms upregulation of cell cycle and mitosis pathways, consistent with the proliferative nature of A549 cancer cells.

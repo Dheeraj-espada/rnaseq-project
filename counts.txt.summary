@@ -1,0 +1,15 @@
+Status	hisat2_results/SRR11412215_sorted.bam	hisat2_results/SRR11412219_sorted.bam	hisat2_results/SRR11412239_sorted.bam	hisat2_results/SRR11412243_sorted.bam
+Assigned	3419055	3259080	4878744	2683017
+Unassigned_Unmapped	89215	94416	152057	80634
+Unassigned_Read_Type	0	0	0	0
+Unassigned_Singleton	0	0	0	0
+Unassigned_MappingQuality	0	0	0	0
+Unassigned_Chimera	0	0	0	0
+Unassigned_FragmentLength	0	0	0	0
+Unassigned_Duplicate	0	0	0	0
+Unassigned_MultiMapping	458439	468659	1611572	558137
+Unassigned_Secondary	0	0	0	0
+Unassigned_NonSplit	0	0	0	0
+Unassigned_NoFeatures	158325	185761	276806	125973
+Unassigned_Overlapping_Length	0	0	0	0
+Unassigned_Ambiguity	373572	356279	583389	327798

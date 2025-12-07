@@ -1,0 +1,16 @@
+# Large Data Files
+*.fastq
+*.fastq.gz
+*.sra
+*.bam
+*.sam
+*.bai
+*.fa
+*.gtf
+*.tar.gz
+
+# Directories
+star_index/
+hisat2_index/
+fastqc_results/
+hisat2_results/
